@@ -5,13 +5,24 @@ public class Player : MonoBehaviour
 {
     private CharacterController character;
     private Vector3 direction;
-
+    
+    // jump parameters
     public float jumpForce = 8f;
     public float gravity = 9.81f * 2f;
-
+    
+    // Arduino connector reference
+    private ArduinoConnector arduinoConnector;
+    
     private void Awake()
     {
         character = GetComponent<CharacterController>();
+        
+        // find ArduinoConnector
+        arduinoConnector = FindObjectOfType<ArduinoConnector>();
+        if (arduinoConnector == null)
+        {
+            Debug.LogWarning("ArduinoConnector not found, using keyboard control");
+        }
     }
 
     private void OnEnable()
@@ -21,14 +32,31 @@ public class Player : MonoBehaviour
 
     private void Update()
     {
+        // apply gravity
         direction += gravity * Time.deltaTime * Vector3.down;
 
         if (character.isGrounded)
         {
             direction = Vector3.down;
-
-            if (Input.GetButton("Jump")) {
+            
+            bool shouldJump = false;
+            
+            // prioritize Arduino signal, fallback to keyboard if not available
+            if (arduinoConnector != null)
+            {
+                shouldJump = arduinoConnector.JumpSignal;
+                Debug.Log($"Arduino signal detected: {shouldJump}");
+            }
+            else
+            {
+                // fallback: keyboard control
+                shouldJump = Input.GetButton("Jump");
+            }
+            
+            if (shouldJump)
+            {
                 direction = Vector3.up * jumpForce;
+                Debug.Log($"Jump! Force: {direction.y}");
             }
         }
 
@@ -37,9 +65,9 @@ public class Player : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
-        if (other.CompareTag("Obstacle")) {
+        if (other.CompareTag("Obstacle")) 
+        {
             GameManager.Instance.GameOver();
         }
     }
-
 }

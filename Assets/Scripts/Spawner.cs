@@ -34,6 +34,16 @@ public class Spawner : MonoBehaviour
             {
                 GameObject obstacle = Instantiate(obj.prefab);
                 obstacle.transform.position += transform.position;
+
+                if(obstacle.name.Contains("Bird"))
+                {
+                    // Randomly height of the obstacle
+                    float height = Random.Range(3, 10);
+                    Vector3 position = obstacle.transform.position;
+                    position.y *= height;
+                    obstacle.transform.position = position;
+                }
+                
                 break;
             }
 
